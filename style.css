@@ -89,7 +89,7 @@ main, .game-panel { height: 100%; }
   z-index: 0;
   width: 100%;
   height: 100%;
-  object-fit: fill;
+  object-fit: cover;
   pointer-events: none;
 }
 .cell {
@@ -110,7 +110,7 @@ main, .game-panel { height: 100%; }
 .cell:hover, .cell:focus-visible { position: relative; z-index: 1; outline: 2px solid #fff; outline-offset: -2px; }
 .cell.occupied { background: var(--cell-color); color: #111; }
 .cell.occupied.light-text { color: #fff; }
-.cell.occupied.transparent { background: transparent; color: transparent; box-shadow: none; }
+.cell.transparent, .cell.occupied.transparent { background: transparent; color: transparent; box-shadow: none; }
 .board-footer {
   display: flex;
   flex: none;

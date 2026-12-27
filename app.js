@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = 'three-team-othello-2025-v1';
 const ZOOM_LEVELS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 6, 7, 8, 9];
 const FLIP_STEP_DURATION = 80;
+const DEFAULT_VIDEO_URL = 'movies/attack2026-final.mp4';
 const defaults = {
   teams: [
     { name: 'てつゆめ', color: '#ed8c20' },
@@ -9,7 +10,7 @@ const defaults = {
     { name: 'とし虫', color: '#39d600' },
   ],
   speed: 300, zoom: 1, activeTeam: 1, guard: false, eraser: false, counts: true, flip: true,
-  transparentTeams: [false, false, false], history: [], cursor: 0,
+  transparentTeams: [false, false, false], transparentEmpty: false, history: [], cursor: 0,
 };
 let state = structuredClone(defaults);
 let board = Array(CELL_COUNT).fill(0);
@@ -17,11 +18,13 @@ let displayBoard = board.slice();
 let animationFrame = null;
 let noticeTimer;
 let focusedIndex = 0;
-let videoUrl = null;
-let videoName = '';
+let videoUrl = DEFAULT_VIDEO_URL;
+let videoName = 'デフォルト動画';
 let videoReady = false;
 let pendingVideoRemoval = false;
+let pendingDefaultVideo = false;
 let pendingTransparency = [];
+let pendingTransparentEmpty = false;
 const cells = [];
 const video = $('background-video');
 
@@ -40,6 +43,7 @@ function validSavedState(value) {
     ['guard', 'eraser', 'counts', 'flip'].every((key) => typeof value[key] === 'boolean') &&
     (value.transparentTeams === undefined || (Array.isArray(value.transparentTeams) &&
       value.transparentTeams.length === 3 && value.transparentTeams.every((item) => typeof item === 'boolean'))) &&
+    (value.transparentEmpty === undefined || typeof value.transparentEmpty === 'boolean') &&
     Array.isArray(value.history) && value.history.every((move) => Array.isArray(move) && move.length > 0 &&
       move.every((change) => Number.isInteger(change.index) && change.index >= 0 && change.index < CELL_COUNT &&
         Number.isInteger(change.before) && change.before >= 0 && change.before <= 3 &&
@@ -54,6 +58,7 @@ function load() {
     const parsed = JSON.parse(saved);
     if (!validSavedState(parsed)) throw new Error('Invalid saved game');
     if (parsed.transparentTeams === undefined) parsed.transparentTeams = [...defaults.transparentTeams];
+    if (parsed.transparentEmpty === undefined) parsed.transparentEmpty = defaults.transparentEmpty;
     const previousColors = ['#f3a451', '#63a6df', '#70c780'];
     if (parsed.teams.every((team, index) => team.color.toLowerCase() === previousColors[index])) {
       parsed.teams.forEach((team, index) => { team.color = defaults.teams[index].color; });
@@ -140,6 +145,7 @@ function renderCell(i) {
     cell.style.setProperty('--cell-color', state.teams[value - 1].color);
     cell.classList.toggle('light-text', isDark(state.teams[value - 1].color));
   } else {
+    cell.classList.toggle('transparent', state.transparentEmpty);
     cell.style.removeProperty('--cell-color');
   }
   cell.setAttribute('aria-label', `${i + 1}番、${Math.floor(i / SIZE) + 1}行${i % SIZE + 1}列、${value ? state.teams[value - 1].name : '空き'}`);
@@ -163,8 +169,9 @@ function render() {
 }
 
 function renderVideoControls() {
-  $('replay-start').disabled = !videoReady;
-  $('play').disabled = !videoReady;
+  const canPlay = videoReady || (videoUrl === DEFAULT_VIDEO_URL && !video.hasAttribute('src'));
+  $('replay-start').disabled = !canPlay;
+  $('play').disabled = !canPlay;
   $('play').innerHTML = video.paused ? '▶ <span>再生</span>' : 'Ⅱ <span>一時停止</span>';
   $('play').title = video.paused ? '動画を再生' : '動画を一時停止';
 }
@@ -293,18 +300,20 @@ $('undo').addEventListener('click', () => {
   save();
 });
 $('replay-start').addEventListener('click', () => {
-  if (!videoReady) return;
-  try {
-    video.currentTime = 0;
-  } catch (error) {
-    console.error('動画を先頭に戻せませんでした:', error);
-    notice('動画を先頭に戻せませんでした。');
-    return;
+  if (!videoReady && !(videoUrl === DEFAULT_VIDEO_URL && !video.hasAttribute('src'))) return;
+  if (videoReady) {
+    try {
+      video.currentTime = 0;
+    } catch (error) {
+      console.error('動画を先頭に戻せませんでした:', error);
+      notice('動画を先頭に戻せませんでした。');
+      return;
+    }
   }
   playVideo();
 });
 $('play').addEventListener('click', () => {
-  if (!videoReady) return;
+  if (!videoReady && !(videoUrl === DEFAULT_VIDEO_URL && !video.hasAttribute('src'))) return;
   if (video.paused) playVideo();
   else video.pause();
 });
@@ -321,6 +330,10 @@ $('reset').addEventListener('click', () => {
 
 function playVideo() {
   const source = videoUrl;
+  if (!video.hasAttribute('src')) {
+    video.src = source;
+    renderVideoControls();
+  }
   video.play().catch((error) => {
     if (source !== videoUrl) return;
     console.error('動画を再生できませんでした:', error);
@@ -362,12 +375,16 @@ function renderVideoStatus() {
   const file = $('video-file').files[0];
   if (file) $('video-status').textContent = `選択中: ${file.name}（保存後に読み込みます）`;
   else if (pendingVideoRemoval && videoUrl) $('video-status').textContent = '保存すると動画を解除します。';
+  else if (pendingDefaultVideo) $('video-status').textContent = '保存するとデフォルト動画に戻します。';
+  else if (videoUrl === DEFAULT_VIDEO_URL) $('video-status').textContent = 'デフォルト動画（再生時に読み込みます）';
   else $('video-status').textContent = videoName ? `選択済み: ${videoName}` : '動画は選択されていません。';
 }
 
 function openSettings() {
   pendingTransparency = [...state.transparentTeams];
+  pendingTransparentEmpty = state.transparentEmpty;
   pendingVideoRemoval = false;
+  pendingDefaultVideo = false;
   $('video-file').value = '';
   const container = $('team-settings');
   container.replaceChildren();
@@ -421,30 +438,42 @@ $('settings-open').addEventListener('click', () => {
 $('settings-cancel').addEventListener('click', closeSettings);
 $('video-file').addEventListener('change', () => {
   pendingVideoRemoval = false;
+  pendingDefaultVideo = false;
   renderVideoStatus();
 });
 $('video-remove').addEventListener('click', () => {
   $('video-file').value = '';
   pendingVideoRemoval = true;
+  pendingDefaultVideo = false;
+  renderVideoStatus();
+});
+$('video-default').addEventListener('click', () => {
+  $('video-file').value = '';
+  pendingVideoRemoval = false;
+  pendingDefaultVideo = true;
   renderVideoStatus();
 });
 for (const [id, value] of [['transparent-all', true], ['transparent-none', false]]) {
   $(id).addEventListener('click', () => {
     pendingTransparency.fill(value);
+    pendingTransparentEmpty = value;
     renderTransparencySettings();
   });
 }
 
-function replaceVideo(nextUrl, name) {
+function replaceVideo(nextUrl, name, lazy = false) {
   const previousUrl = videoUrl;
   video.pause();
   videoUrl = nextUrl;
   videoName = name;
   videoReady = false;
-  if (videoUrl) video.src = videoUrl;
-  else video.removeAttribute('src');
+  video.removeAttribute('src');
   video.load();
-  if (previousUrl) URL.revokeObjectURL(previousUrl);
+  if (videoUrl && !lazy) {
+    video.src = videoUrl;
+    video.load();
+  }
+  if (previousUrl && previousUrl.startsWith('blob:')) URL.revokeObjectURL(previousUrl);
   renderVideoControls();
 }
 
@@ -476,8 +505,10 @@ $('settings-form').addEventListener('submit', (event) => {
   }
   state.teams = names.map((name, i) => ({ name, color: String(data.get(`color-${i}`)) }));
   state.transparentTeams = [...pendingTransparency];
+  state.transparentEmpty = pendingTransparentEmpty;
   if (file) replaceVideo(nextUrl, file.name);
   else if (pendingVideoRemoval) replaceVideo(null, '');
+  else if (pendingDefaultVideo) replaceVideo(DEFAULT_VIDEO_URL, 'デフォルト動画', true);
   closeSettings();
   render();
   save();

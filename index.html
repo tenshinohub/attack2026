@@ -63,18 +63,19 @@
                 <legend>🎬 背景動画</legend>
                 <label for="video-file">動画ファイルを選択</label>
                 <input id="video-file" type="file" accept="video/*">
-                <p id="video-status" class="settings-hint">動画は選択されていません。</p>
+                <p id="video-status" class="settings-hint">デフォルト動画（再生時に読み込みます）</p>
                 <button type="button" id="video-remove" class="secondary-button danger">動画を解除</button>
-                <p class="settings-hint">動画はこのページ内でのみ使用し、アップロード・保存されません。</p>
+                <button type="button" id="video-default" class="secondary-button">デフォルトに戻す</button>
+                <p class="settings-hint">デフォルト動画は再生時に読み込みます。選択した動画はアップロード・保存されません。</p>
               </fieldset>
               <fieldset class="settings-card">
-                <legend>◉ 透過設定（選んだチームを透明化）</legend>
+                <legend>◉ 透過設定</legend>
                 <div id="transparency-controls" class="transparency-controls"></div>
                 <div class="transparency-actions">
                   <button type="button" id="transparent-all" class="secondary-button">全部透明化</button>
                   <button type="button" id="transparent-none" class="secondary-button">解除</button>
                 </div>
-                <p class="settings-hint">透明にしたチームのマスから背景動画が見えます。</p>
+                <p class="settings-hint">「全部透明化」は空きマスも透明にします。「解除」ですべて元に戻せます。</p>
               </fieldset>
             </div>
             <div class="settings-actions">
