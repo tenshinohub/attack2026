@@ -6,6 +6,22 @@
   <meta name="theme-color" content="#11181a">
   <title>パネルクイズ | アタック2026</title>
   <link rel="stylesheet" href="style.css">
+  <script>
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      const referrer = document.referrer ? new URL(document.referrer).origin : '';
+      gtag('js', new Date());
+      gtag('config', 'G-6WPF3RMZ2V', {
+        page_location: location.origin + location.pathname,
+        page_referrer: referrer === 'null' ? '' : referrer,
+      });
+      const analyticsScript = document.createElement('script');
+      analyticsScript.async = true;
+      analyticsScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-6WPF3RMZ2V';
+      document.head.appendChild(analyticsScript);
+    }
+  </script>
 </head>
 <body>
   <div class="app">
