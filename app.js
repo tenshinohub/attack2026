@@ -94,6 +94,7 @@ function renderTeams() {
     const swatch = document.createElement('span');
     swatch.className = 'team-swatch';
     const name = document.createElement('span');
+    name.className = 'team-name';
     name.textContent = team.name;
     button.append(swatch, name);
     if (state.counts) {
@@ -115,11 +116,15 @@ function renderTeams() {
 function renderCounts() {
   const counts = [0, 0, 0, 0];
   for (const cell of displayBoard) counts[cell]++;
+  const highestCount = Math.max(...counts.slice(1));
   $('team-buttons').querySelectorAll('.team-button').forEach((button, index) => {
+    const isLeader = highestCount > 0 && counts[index + 1] === highestCount;
+    const teamName = state.teams[index].name;
+    button.querySelector('.team-name').textContent = `${isLeader ? '👑 ' : ''}${teamName}`;
+    const count = counts[index + 1].toLocaleString('ja-JP');
+    button.setAttribute('aria-label', `${teamName}${isLeader ? '、首位' : ''}${state.counts ? `、${count}枚` : ''}`);
     if (state.counts) {
-      const count = counts[index + 1].toLocaleString('ja-JP');
       button.querySelector('.team-count').textContent = count;
-      button.setAttribute('aria-label', `${state.teams[index].name}、${count}枚`);
     }
   });
   $('remaining').innerHTML = `${counts[0].toLocaleString('ja-JP')} <small>/ 2,025</small>`;
