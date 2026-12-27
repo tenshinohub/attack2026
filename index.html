@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11181a">
+  <title>パネルクイズ | アタック2026</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <main>
+      <section class="game-panel" aria-label="ゲーム盤面">
+        <div class="toolbar">
+          <div class="tool-group zoom-group" aria-label="盤面の倍率">
+            <div class="segmented"><button id="zoom-out" title="縮小" aria-label="縮小">−</button><span id="zoom-value">1.0×</span><button id="zoom-in" title="拡大" aria-label="拡大">＋</button></div>
+          </div>
+          <div class="tool-group team-group">
+            <div id="team-buttons" class="teams"></div>
+          </div>
+          <div class="tool-group actions-group">
+            <div class="actions">
+              <button id="guard" class="tool-button" aria-pressed="false" title="操作前に確認します"><span></span> 誤操作ガード: <b>OFF</b></button>
+              <button id="eraser" class="tool-button" aria-pressed="false"><span></span> 消しゴム: <b>OFF</b></button>
+              <button id="counts" class="tool-button" aria-pressed="true"><span>◉</span> 枚数表示 <b>ON</b></button>
+              <button id="flip" class="tool-button" aria-pressed="true" title="挟んだ相手のマスを反転します"><span>⇄</span> 挟み反転: <b>ON</b></button>
+            </div>
+          </div>
+          <div class="history-controls">
+            <button id="undo" class="secondary-button" title="1手戻す"><span>1手戻す</span></button>
+            <button id="replay-start" class="secondary-button" title="最初から再生">⏮︎ <span>最初から再生</span></button>
+            <button id="play" class="play-button">▶ <span>再生</span></button>
+            <button id="reset" class="secondary-button danger">↺ <span>リセット</span></button>
+            <button id="settings-open" class="settings-button" title="設定">設定 ⚙</button>
+            <button id="fullscreen" class="secondary-button" title="全画面">全画面 ⛶</button>
+          </div>
+        </div>
+
+        <div id="board-scroll" class="board-scroll">
+          <div id="board" class="board" role="grid" aria-label="45行45列のゲーム盤面"></div>
+        </div>
+        <div class="board-footer">
+          <span>選択中マス: <strong id="position">—</strong></span>
+          <span>残り未獲得: <strong id="remaining">2,025 <small>/ 2,025</small></strong></span>
+          <!-- <span id="history-position" class="history-position">0 / 0 手</span> -->
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="notice" class="notice" role="status" aria-live="polite"></div>
+  <dialog id="settings-dialog">
+    <form id="settings-form">
+      <div class="dialog-header"><h2>ゲーム設定</h2><button type="button" id="settings-close" class="icon-button" aria-label="閉じる">×</button></div>
+      <p class="dialog-copy">チーム名とカラー、再生速度を変更できます。</p>
+      <div id="team-settings" class="team-settings"></div>
+      <label class="speed-label" for="speed">再生間隔 <span>ミリ秒 / 手</span></label>
+      <input id="speed" type="number" min="50" max="5000" step="50" required>
+      <div class="dialog-actions"><button type="button" id="settings-cancel" class="secondary-button">キャンセル</button><button type="submit" class="play-button">保存する</button></div>
+    </form>
+  </dialog>
+  <script src="game.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
